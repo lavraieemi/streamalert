@@ -3,622 +3,338 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>StreamAlert OBS</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <title>StreamAlert</title>
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
+        * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            overflow-x: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        body.controller-mode {
-            background-color: #0b0e14;
-            background-image: 
-                radial-gradient(at 15% 15%, rgba(255, 82, 82, 0.08) 0px, transparent 50%),
-                radial-gradient(at 85% 85%, rgba(99, 102, 241, 0.08) 0px, transparent 50%);
+        /* --- MODE CONTRÔLE (Page 1) --- */
+        body.control-mode {
+            background-color: #0f172a;
             color: #f8fafc;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
         }
 
+        .control-container {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px;
+            border-radius: 20px;
+            width: 450px;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 1.5rem;
+            margin-bottom: 5px;
+            color: #ffffff;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        input, textarea {
+            background: #cbd3da;
+            border: none;
+            padding: 14px 16px;
+            border-radius: 10px;
+            font-size: 1rem;
+            color: #1e293b;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, textarea:focus {
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(255, 82, 82, 0.4);
+        }
+
+        textarea {
+            resize: none;
+            height: 100px;
+        }
+
+        .btn-send {
+            background: #ff5252;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+            margin-top: 10px;
+        }
+
+        .btn-send:hover {
+            background: #ff3333;
+        }
+
+        .btn-send:active {
+            transform: scale(0.98);
+        }
+
+        .top-bar {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+        }
+
+        .btn-copy {
+            background: rgba(255, 255, 255, 0.1);
+            color: #cbd3da;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-copy:hover {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        /* --- MODE OBS OVERLAY (Page 2) --- */
         body.obs-mode {
             background: transparent !important;
-            background-color: transparent !important;
             overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
         }
 
-        .glass-panel {
-            background: rgba(20, 25, 35, 0.72);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 
-                0 25px 50px -12px rgba(0, 0, 0, 0.65),
-                inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
-        }
-
-        .pro-input {
-            background: rgba(11, 14, 20, 0.65);
-            color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.35);
-            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
-            text-align: center;
-        }
-        .pro-input::placeholder {
-            color: #64748b;
-            font-weight: 500;
-            transition: color 0.2s ease;
-        }
-        .pro-input:hover {
-            border-color: rgba(255, 255, 255, 0.2);
-            background: rgba(15, 19, 28, 0.8);
-        }
-        .pro-input:focus {
-            outline: none;
-            border-color: rgba(255, 82, 82, 0.65);
-            background: rgba(15, 19, 28, 0.95);
-            box-shadow: 
-                0 0 0 4px rgba(255, 82, 82, 0.12),
-                inset 0 2px 4px rgba(0, 0, 0, 0.35);
-        }
-        .pro-input:focus::placeholder {
-            color: #475569;
-        }
-
-        .pro-send-btn {
-            background: linear-gradient(135deg, #ff5e5e 0%, #ff3b3b 100%);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            box-shadow: 
-                0 10px 25px -5px rgba(255, 59, 59, 0.45),
-                inset 0 1px 0 rgba(255, 255, 255, 0.25);
-            transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-        }
-        .pro-send-btn:hover {
-            transform: translateY(-2px);
-            background: linear-gradient(135deg, #ff6b6b 0%, #ff4747 100%);
-            box-shadow: 
-                0 16px 32px -6px rgba(255, 59, 59, 0.6),
-                inset 0 1px 0 rgba(255, 255, 255, 0.35);
-        }
-        .pro-send-btn:active {
-            transform: translateY(0) scale(0.98);
-        }
-
-        .pro-copy-btn {
-            background: rgba(255, 255, 255, 0.04);
-            color: #94a3b8;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+        .alert-box {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 800px;
+            background: rgba(203, 211, 218, 0.85);
             backdrop-filter: blur(8px);
-            transition: all 0.2s ease;
-        }
-        .pro-copy-btn:hover {
-            background: rgba(255, 255, 255, 0.09);
-            color: #f8fafc;
-            border-color: rgba(255, 255, 255, 0.18);
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: fadeIn 0.4s ease-out;
         }
 
-        .meme-text {
-            font-family: 'Inter', 'Arial Black', Impact, sans-serif;
+        .alert-pseudo {
+            font-size: 2.2rem;
+            font-weight: 900;
+            color: #0f172a;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .alert-video-container {
+            width: 100%;
+            height: 400px;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+        }
+
+        .alert-video-container iframe,
+        .alert-video-container video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border: none;
+        }
+
+        .alert-comment {
+            font-size: 2.5rem;
             font-weight: 900;
             color: #ffffff;
-            letter-spacing: -0.02em;
-            line-height: 1.1;
-            paint-order: stroke fill;
-            -webkit-text-stroke: 6px #000000;
+            margin-top: 25px;
+            text-align: center;
             text-shadow: 
-                0 4px 12px rgba(0, 0, 0, 0.65),
-                2px 2px 0 #000,
-                -2px -2px 0 #000,
-                2px -2px 0 #000,
-                -2px 2px 0 #000;
-            word-wrap: break-word;
-            overflow-wrap: break-word;
+                -3px -3px 0 #000,  
+                 3px -3px 0 #000,
+                -3px  3px 0 #000,
+                 3px  3px 0 #000,
+                0px 4px 10px rgba(0,0,0,0.8);
+            word-break: break-word;
+            line-height: 1.2;
         }
 
-        .meme-text-pseudo {
-            -webkit-text-stroke: 5px #000000;
-        }
-
-        .meme-text-comment {
-            -webkit-text-stroke: 7px #000000;
-        }
-
-        @media (max-width: 640px) {
-            .meme-text-pseudo {
-                -webkit-text-stroke: 3.5px #000000;
-            }
-            .meme-text-comment {
-                -webkit-text-stroke: 4.5px #000000;
-            }
-        }
-
-        @keyframes alertPopIn {
-            0% {
-                opacity: 0;
-                transform: scale(0.82) translateY(25px);
-            }
-            70% {
-                opacity: 1;
-                transform: scale(1.02) translateY(-4px);
-            }
-            100% {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-            }
-        }
-
-        @keyframes alertFadeOut {
-            0% {
-                opacity: 1;
-                transform: scale(1);
-            }
-            100% {
-                opacity: 0;
-                transform: scale(0.9) translateY(-15px);
-            }
-        }
-
-        .alert-enter {
-            animation: alertPopIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-
-        .alert-exit {
-            animation: alertFadeOut 0.35s ease-in forwards;
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
         }
     </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between">
+<body class="control-mode">
 
-    <!-- ===================================================================== -->
-    <!-- VUE 1 : PANNEAU DE CONTRÔLE                                           -->
-    <!-- ===================================================================== -->
-    <div id="controller-view" class="hidden min-h-screen w-full flex flex-col justify-between p-4 sm:p-8">
-        
-        <!-- Barre supérieure minimaliste avec uniquement le bouton de copie OBS -->
-        <header class="w-full max-w-4xl mx-auto flex items-center justify-end">
-            <button id="btn-copy-obs" type="button" class="pro-copy-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-xl flex items-center gap-2 cursor-pointer select-none">
-                <svg id="copy-icon" class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-                </svg>
-                <span id="copy-btn-text">Copier le lien OBS</span>
-            </button>
-        </header>
-
-        <!-- Zone Centrale : Les 3 blocs centrés + bouton Send dans un écrin glassmorphism -->
-        <main class="w-full max-w-[520px] mx-auto my-auto py-6">
-            <div class="glass-panel rounded-3xl p-6 sm:p-10">
-                <form id="alert-form" class="w-full flex flex-col items-center gap-4">
-                    
-                    <!-- Bloc 1 : Pseudo -->
-                    <input 
-                        type="text" 
-                        id="input-pseudo" 
-                        placeholder="Pseudo" 
-                        maxlength="40"
-                        autocomplete="off"
-                        class="pro-input w-full h-13 sm:h-14 px-5 text-base sm:text-lg font-medium rounded-2xl"
-                    />
-
-                    <!-- Bloc 2 : Lien de la vidéo -->
-                    <input 
-                        type="text" 
-                        id="input-video" 
-                        placeholder="Lien de la vidéo" 
-                        autocomplete="off"
-                        class="pro-input w-full h-13 sm:h-14 px-5 text-base sm:text-lg font-medium rounded-2xl"
-                    />
-
-                    <!-- Bloc 3 : Le commentaire -->
-                    <textarea 
-                        id="input-comment" 
-                        placeholder="Le commentaire" 
-                        maxlength="180"
-                        rows="4"
-                        class="pro-input w-full h-36 sm:h-44 p-5 text-base sm:text-lg font-medium rounded-2xl resize-none flex items-center justify-center pt-12 sm:pt-14"
-                    ></textarea>
-
-                    <!-- Bouton Send rouge corail stylisé -->
-                    <button 
-                        type="submit" 
-                        id="btn-send"
-                        class="pro-send-btn mt-4 w-56 sm:w-64 h-14 sm:h-16 text-lg sm:text-xl font-semibold tracking-wide rounded-2xl flex items-center justify-center cursor-pointer select-none"
-                    >
-                        Send
-                    </button>
-                </form>
-            </div>
-        </main>
-
-        <!-- Espace bas équilibré -->
-        <div class="h-4"></div>
-    </div>
-
-    <!-- ===================================================================== -->
-    <!-- VUE 2 : OVERLAY OBS TRANSPARENT                                       -->
-    <!-- ===================================================================== -->
-    <div id="obs-view" class="hidden fixed inset-0 w-screen h-screen flex items-center justify-center pointer-events-none select-none p-6 sm:p-12">
-        
-        <!-- Conteneur de l'alerte active (masqué quand aucune alerte n'est en cours) -->
-        <div id="obs-alert-box" class="hidden relative w-full max-w-4xl flex flex-col items-center justify-center">
-            
-            <!-- [pseudo] chevauchant légèrement le bord supérieur de la vidéo -->
-            <div id="obs-pseudo" class="meme-text meme-text-pseudo relative z-20 text-center text-3xl sm:text-5xl md:text-6xl px-4 -mb-4 sm:-mb-6 drop-shadow-lg">
-                [pseudo]
-            </div>
-
-            <!-- [la vidéo] grand cadre vidéo central 16:9 -->
-            <div id="obs-video-wrapper" class="relative z-10 w-full aspect-video bg-black/90 shadow-2xl overflow-hidden flex items-center justify-center">
-                <!-- Le lecteur vidéo (<video> ou <iframe> YouTube) sera injecté ici dynamiquement -->
-            </div>
-
-            <!-- [commentaire] chevauchant légèrement le bord inférieur de la vidéo -->
-            <div id="obs-comment" class="meme-text meme-text-comment relative z-20 text-center text-4xl sm:text-6xl md:text-7xl px-4 -mt-5 sm:-mt-8 drop-shadow-lg max-w-[95%]">
-                [commentaire]
-            </div>
-
+    <!-- PAGE DE CONTRÔLE -->
+    <div id="controlView" class="control-container">
+        <div class="top-bar">
+            <button class="btn-copy" onclick="copyObsLink()">Copier lien OBS</button>
         </div>
+        <h2>Panel Stream</h2>
+        
+        <div class="input-group">
+            <label>Pseudo</label>
+            <input type="text" id="pseudoInput" placeholder="Ex: Squeezie">
+        </div>
+
+        <div class="input-group">
+            <label>Lien de la vidéo</label>
+            <input type="text" id="videoInput" placeholder="Lien YouTube ou .mp4">
+        </div>
+
+        <div class="input-group">
+            <label>Le commentaire</label>
+            <textarea id="commentInput" placeholder="Votre message ici..."></textarea>
+        </div>
+
+        <button class="btn-send" onclick="sendAlert()">Send</button>
     </div>
 
-    <!-- Notification Toast (remplace alert()) -->
-    <div id="toast-notification" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900/95 border border-white/10 text-white text-sm font-medium px-5 py-3 rounded-2xl shadow-2xl backdrop-blur-md transition-opacity duration-300">
-        Message
+    <!-- OVERLAY OBS -->
+    <div id="obsView" class="alert-box">
+        <div class="alert-pseudo" id="obsPseudo">[pseudo]</div>
+        <div class="alert-video-container" id="obsVideoContainer">
+            <span style="color: #64748b;">[la vidéo]</span>
+        </div>
+        <div class="alert-comment" id="obsComment">[commentaire]</div>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- LOGIQUE APPLICATION + SYNCHRONISATION TEMPS RÉEL (FIRESTORE + LOCAL)  -->
-    <!-- ===================================================================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <script>
 
-        // --- 1. DÉTECTION DE LA VUE (Contrôleur vs Overlay OBS) ---
+        const TOPIC_NAME = "alert";
+        const NTFY_URL = `https://ntfy.sh/${TOPIC_NAME}`;
+
         const urlParams = new URLSearchParams(window.location.search);
-        const isObsView = urlParams.get('view') === 'obs';
+        const isObs = urlParams.has('view') && urlParams.get('view') === 'obs';
 
-        const controllerView = document.getElementById('controller-view');
-        const obsView = document.getElementById('obs-view');
+        if (isObs) {
+            document.body.className = "obs-mode";
+            document.getElementById('controlView').style.display = 'none';
+            document.getElementById('obsView').style.display = 'flex';
 
-        if (isObsView) {
-            document.body.classList.add('obs-mode');
-            obsView.classList.remove('hidden');
-        } else {
-            document.body.classList.add('controller-mode');
-            controllerView.classList.remove('hidden');
-        }
-
-        // --- 2. UTILITAIRES UI (Toast) ---
-        const toastEl = document.getElementById('toast-notification');
-        let toastTimeout = null;
-
-        function showToast(msg, duration = 2600) {
-            if (isObsView) return;
-            toastEl.textContent = msg;
-            toastEl.classList.remove('hidden', 'opacity-0');
-            clearTimeout(toastTimeout);
-            toastTimeout = setTimeout(() => {
-                toastEl.classList.add('opacity-0');
-                setTimeout(() => toastEl.classList.add('hidden'), 300);
-            }, duration);
-        }
-
-        // --- 3. ANALYSEUR D'URL VIDÉO (YouTube, Shorts, MP4, WebM) ---
-        function parseVideoSource(rawUrl) {
-            const url = (rawUrl || "").trim();
-            if (!url) return null;
-
-            const ytRegex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-            const ytMatch = url.match(ytRegex);
-            if (ytMatch && ytMatch[1]) {
-                return {
-                    type: 'youtube',
-                    id: ytMatch[1],
-                    embedUrl: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&controls=0&rel=0&modestbranding=1&playsinline=1&enablejsapi=1`
-                };
-            }
-
-            return {
-                type: 'direct',
-                url: url
+            const eventSource = new EventSource(`${NTFY_URL}/sse`);
+            eventSource.onmessage = function (event) {
+                try {
+                    const data = JSON.parse(event.data);
+                    if (data.message) {
+                        const alertData = JSON.parse(data.message);
+                        triggerAlertOverlay(alertData);
+                    }
+                } catch (e) {
+                    console.error("Erreur de lecture du message", e);
+                }
             };
         }
 
-        // --- 4. INITIALISATION SYNCHRONISATION (Firestore + BroadcastChannel + localStorage) ---
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'stream-alert-obs-default';
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let useLocalFallback = false;
+        async function sendAlert() {
+            const pseudo = document.getElementById('pseudoInput').value || "Anonyme";
+            const videoUrl = document.getElementById('videoInput').value;
+            const comment = document.getElementById('commentInput').value || "";
 
-        const localChannel = new BroadcastChannel('stream_alert_obs_channel');
-        const STORAGE_KEY = 'stream_alert_obs_latest';
-
-        // --- 5. GESTION DE LA FILE D'ATTENTE & LECTURE SUR L'OVERLAY OBS ---
-        const alertQueue = [];
-        const processedIds = new Set();
-        let isPlayingAlert = false;
-        let activeAlertTimer = null;
-
-        const obsAlertBox = document.getElementById('obs-alert-box');
-        const obsPseudo = document.getElementById('obs-pseudo');
-        const obsVideoWrapper = document.getElementById('obs-video-wrapper');
-        const obsComment = document.getElementById('obs-comment');
-
-        function finishCurrentAlert() {
-            clearTimeout(activeAlertTimer);
-            activeAlertTimer = null;
-
-            if (isObsView && !obsAlertBox.classList.contains('hidden')) {
-                obsAlertBox.classList.remove('alert-enter');
-                obsAlertBox.classList.add('alert-exit');
-                setTimeout(() => {
-                    obsAlertBox.classList.add('hidden');
-                    obsAlertBox.classList.remove('alert-exit');
-                    obsVideoWrapper.innerHTML = '';
-                    isPlayingAlert = false;
-                    playNextInQueue();
-                }, 320);
-            } else {
-                obsVideoWrapper.innerHTML = '';
-                isPlayingAlert = false;
-                playNextInQueue();
-            }
-        }
-
-        function playNextInQueue() {
-            if (isPlayingAlert || alertQueue.length === 0) return;
-
-            const nextAlert = alertQueue.shift();
-            isPlayingAlert = true;
-
-            if (!isObsView) {
-                isPlayingAlert = false;
+            if (!videoUrl) {
+                alert("Veuillez mettre un lien de vidéo !");
                 return;
             }
 
-            obsPseudo.textContent = nextAlert.pseudo || 'Anonyme';
-            obsComment.textContent = nextAlert.comment || '';
-            obsVideoWrapper.innerHTML = '';
+            const payload = JSON.stringify({ pseudo, videoUrl, comment });
 
-            const parsedVideo = parseVideoSource(nextAlert.videoUrl);
-
-            if (!parsedVideo) {
-                obsVideoWrapper.innerHTML = `<div class="text-white/50 text-xl font-bold">Aucune vidéo</div>`;
-                activeAlertTimer = setTimeout(() => finishCurrentAlert(), 6000);
-            } else if (parsedVideo.type === 'direct') {
-                const videoEl = document.createElement('video');
-                videoEl.src = parsedVideo.url;
-                videoEl.autoplay = true;
-                videoEl.playsInline = true;
-                videoEl.controls = false;
-                videoEl.className = 'w-full h-full object-contain bg-black';
-
-                videoEl.addEventListener('ended', () => finishCurrentAlert());
-                videoEl.addEventListener('error', () => {
-                    obsVideoWrapper.innerHTML = `<div class="text-red-400 text-lg font-bold px-4 text-center">Impossible de lire cette vidéo</div>`;
-                    activeAlertTimer = setTimeout(() => finishCurrentAlert(), 4000);
-                });
-
-                videoEl.play().catch(() => {
-                    videoEl.muted = true;
-                    videoEl.play().catch(() => {});
-                });
-
-                obsVideoWrapper.appendChild(videoEl);
-                activeAlertTimer = setTimeout(() => finishCurrentAlert(), 180000);
-
-            } else if (parsedVideo.type === 'youtube') {
-                const iframe = document.createElement('iframe');
-                iframe.src = parsedVideo.embedUrl;
-                iframe.className = 'w-full h-full border-0 pointer-events-none';
-                iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
-                iframe.allowFullscreen = true;
-                obsVideoWrapper.appendChild(iframe);
-
-                const onYtMessage = (event) => {
-                    try {
-                        if (typeof event.data === 'string') {
-                            const data = JSON.parse(event.data);
-                            if (data.event === 'onStateChange' && data.info === 0) {
-                                window.removeEventListener('message', onYtMessage);
-                                finishCurrentAlert();
-                            }
-                        }
-                    } catch (_) {}
-                };
-                window.addEventListener('message', onYtMessage);
-
-                iframe.addEventListener('load', () => {
-                    try {
-                        iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*');
-                    } catch (_) {}
-                });
-
-                activeAlertTimer = setTimeout(() => {
-                    window.removeEventListener('message', onYtMessage);
-                    finishCurrentAlert();
-                }, 15000);
-            }
-
-            obsAlertBox.classList.remove('hidden', 'alert-exit');
-            void obsAlertBox.offsetWidth;
-            obsAlertBox.classList.add('alert-enter');
-        }
-
-        function handleIncomingAlert(alertData) {
-            if (!alertData || !alertData.id) return;
-            if (processedIds.has(alertData.id)) return;
-
-            processedIds.add(alertData.id);
-            alertQueue.push(alertData);
-            playNextInQueue();
-        }
-
-        // --- 6. CONNEXION FIRESTORE + FALLBACK LOCAL ---
-        async function initRealtimeSync() {
             try {
-                if (typeof __firebase_config === 'undefined') {
-                    throw new Error("Configuration Firebase absente");
-                }
+                await fetch(NTFY_URL, {
+                    method: 'POST',
+                    body: payload
+                });
+                
+                document.getElementById('videoInput').value = '';
+                document.getElementById('commentInput').value = '';
+                alert("Alerte envoyée avec succès !");
+            } catch (err) {
+                console.error("Erreur d'envoi", err);
+                alert("Erreur lors de l'envoi.");
+            }
+        }
 
-                const firebaseConfig = JSON.parse(__firebase_config);
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
+        function triggerAlertOverlay(data) {
+            const box = document.getElementById('obsView');
+            const pseudoEl = document.getElementById('obsPseudo');
+            const container = document.getElementById('obsVideoContainer');
+            const commentEl = document.getElementById('obsComment');
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
+            pseudoEl.textContent = data.pseudo;
+            commentEl.textContent = data.comment;
+            container.innerHTML = '';
+
+            let mediaElement;
+            const url = data.videoUrl;
+
+            if (url.includes('youtube.com') || url.includes('youtu.be')) {
+                let videoId = '';
+                if (url.includes('shorts/')) {
+                    videoId = url.split('shorts/')[1].split('?')[0];
+                } else if (url.includes('youtu.be/')) {
+                    videoId = url.split('youtu.be/')[1].split('?')[0];
                 } else {
-                    await signInAnonymously(auth);
+                    const urlParamsObj = new URLSearchParams(new URL(url).search);
+                    videoId = urlParamsObj.get('v');
                 }
-
-                currentUser = auth.currentUser;
-                if (!currentUser) throw new Error("Échec d'authentification");
-
-                const pageLoadTime = Date.now();
-                const alertsCol = collection(db, 'artifacts', appId, 'public', 'data', 'stream_alerts');
-
-                onSnapshot(alertsCol, (snapshot) => {
-                    const newItems = [];
-                    snapshot.docChanges().forEach((change) => {
-                        if (change.type === 'added') {
-                            const data = change.doc.data();
-                            if (data.createdAt && data.createdAt >= pageLoadTime - 3000) {
-                                newItems.push({ id: change.doc.id, ...data });
-                            }
-                        }
-                    });
-
-                    newItems.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-                    newItems.forEach((item) => handleIncomingAlert(item));
-                }, () => {
-                    useLocalFallback = true;
-                });
-
-            } catch (_) {
-                useLocalFallback = true;
+                
+                mediaElement = document.createElement('iframe');
+                mediaElement.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&controls=0`;
+                mediaElement.allow = "autoplay; encrypted-media";
+            } else {
+                mediaElement = document.createElement('video');
+                mediaElement.src = url;
+                mediaElement.autoplay = true;
+                mediaElement.controls = false;
+                mediaElement.muted = false;
             }
-        }
 
-        // Synchronisation locale via BroadcastChannel & localStorage
-        localChannel.onmessage = (event) => {
-            if (event.data && event.data.type === 'NEW_ALERT') {
-                handleIncomingAlert(event.data.payload);
-            }
-        };
-
-        window.addEventListener('storage', (event) => {
-            if (event.key === STORAGE_KEY && event.newValue) {
-                try {
-                    const parsed = JSON.parse(event.newValue);
-                    handleIncomingAlert(parsed);
-                } catch (_) {}
-            }
-        });
-
-        // --- 7. INTERACTIONS DU PANNEAU DE CONTRÔLE ---
-        const alertForm = document.getElementById('alert-form');
-        const inputPseudo = document.getElementById('input-pseudo');
-        const inputVideo = document.getElementById('input-video');
-        const inputComment = document.getElementById('input-comment');
-        const btnSend = document.getElementById('btn-send');
-        const btnCopyObs = document.getElementById('btn-copy-obs');
-        const copyBtnText = document.getElementById('copy-btn-text');
-
-        async function dispatchAlert(pseudo, videoUrl, comment) {
-            const payload = {
-                pseudo: pseudo.trim() || 'Viewer Anonyme',
-                videoUrl: videoUrl.trim(),
-                comment: comment.trim(),
-                createdAt: Date.now()
-            };
-
-            const originalText = btnSend.textContent;
-            btnSend.textContent = "Envoyé ✓";
-            btnSend.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
-            btnSend.style.boxShadow = "0 10px 25px -5px rgba(16, 185, 129, 0.45)";
+            container.appendChild(mediaElement);
+            box.style.display = 'flex';
             setTimeout(() => {
-                btnSend.textContent = originalText;
-                btnSend.style.background = "";
-                btnSend.style.boxShadow = "";
-            }, 1400);
-
-            if (!useLocalFallback && db && currentUser) {
-                try {
-                    const alertsCol = collection(db, 'artifacts', appId, 'public', 'data', 'stream_alerts');
-                    await addDoc(alertsCol, payload);
-                    showToast("Alerte envoyée sur l'Overlay OBS !");
-                    return;
-                } catch (_) {}
-            }
-
-            const localPayload = { id: 'local_' + Date.now() + '_' + Math.random(), ...payload };
-            localChannel.postMessage({ type: 'NEW_ALERT', payload: localPayload });
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(localPayload));
-            } catch (_) {}
-            showToast("Alerte envoyée sur l'Overlay OBS !");
+                box.style.display = 'none';
+                container.innerHTML = '';
+            }, 12000);
         }
 
-        if (alertForm) {
-            alertForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const pseudo = inputPseudo.value;
-                const videoUrl = inputVideo.value;
-                const comment = inputComment.value;
-
-                if (!pseudo.trim() && !videoUrl.trim() && !comment.trim()) {
-                    showToast("Remplis au moins un champ avant d'envoyer !");
-                    return;
-                }
-
-                await dispatchAlert(pseudo, videoUrl, comment);
-                inputVideo.value = '';
-                inputComment.value = '';
+        function copyObsLink() {
+            const obsUrl = window.location.href.split('?')[0] + '?view=obs';
+            navigator.clipboard.writeText(obsUrl).then(() => {
+                const btn = document.querySelector('.btn-copy');
+                btn.textContent = "Copié !";
+                setTimeout(() => btn.textContent = "Copier lien OBS", 2000);
             });
         }
-
-        // Génération de l'URL propre avec ?view=obs et copie dans le presse-papiers
-        function getObsUrl() {
-            const url = new URL(window.location.href);
-            url.searchParams.set('view', 'obs');
-            return url.toString();
-        }
-
-        if (btnCopyObs) {
-            btnCopyObs.addEventListener('click', () => {
-                const obsUrl = getObsUrl();
-                const tempInput = document.createElement('input');
-                tempInput.value = obsUrl;
-                document.body.appendChild(tempInput);
-                tempInput.select();
-                tempInput.setSelectionRange(0, 99999);
-
-                try {
-                    document.execCommand('copy');
-                    copyBtnText.textContent = "Copié !";
-                    btnCopyObs.classList.add('border-emerald-500/40', 'text-emerald-400');
-                    showToast("Lien d'intégration OBS copié !");
-                    setTimeout(() => {
-                        copyBtnText.textContent = "Copier le lien OBS";
-                        btnCopyObs.classList.remove('border-emerald-500/40', 'text-emerald-400');
-                    }, 2000);
-                } catch (_) {
-                    showToast("URL OBS : " + obsUrl, 5000);
-                }
-                document.body.removeChild(tempInput);
-            });
-        }
-
-        window.addEventListener('DOMContentLoaded', () => {
-            initRealtimeSync();
-        });
     </script>
 </body>
 </html>
