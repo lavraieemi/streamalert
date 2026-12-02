@@ -465,30 +465,34 @@
             playNextInQueue();
         }
 
-        // --- 6. CONNEXION FIRESTORE UNIQUE ---
+ // --- 6. CONNEXION FIRESTORE UNIQUE ---
         async function initRealtimeSync() {
             try {
-                if (typeof __firebase_config === 'undefined') {
-                    throw new Error("Configuration Firebase absente");
-                }
+                // Ton bloc de configuration Firebase
+                const firebaseConfig = {
+                    apiKey: "AIzaSyD_yI5ZFS0CRX0EwMmSQBI04WiAqrOfBFw",
+                    authDomain: "streamalert-6bc22.firebaseapp.com",
+                    projectId: "streamalert-6bc22",
+                    storageBucket: "streamalert-6bc22.firebasestorage.app",
+                    messagingSenderId: "764897697874",
+                    appId: "1:764897697874:web:105ebeeb9717a11bfdbf8b",
+                    measurementId: "G-VEZ23MVK5X"
+                };
 
-                const firebaseConfig = JSON.parse(__firebase_config);
+                // Initialisation de Firebase et des services nécessaires (Auth + Firestore)
                 const app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
+                // Connexion anonyme automatique pour autoriser l'envoi/réception
+                await signInAnonymously(auth);
                 currentUser = auth.currentUser;
-                if (!currentUser) throw new Error("Échec d'authentification");
+                if (!currentUser) throw new Error("Échec d'authentification anonyme");
 
                 const pageLoadTime = Date.now();
-                const alertsCol = collection(db, 'artifacts', appId, 'public', 'data', 'stream_alerts');
+                const alertsCol = collection(db, 'stream_alerts');
 
+                // Écoute en temps réel des alertes sur le cloud
                 onSnapshot(alertsCol, (snapshot) => {
                     snapshot.docChanges().forEach((change) => {
                         if (change.type === 'added') {
@@ -508,7 +512,7 @@
                 showToast("Impossible de connecter l'overlay au serveur.");
             }
         }
-
+        
         // --- 7. INTERACTIONS DU PANNEAU DE CONTRÔLE ---
         const alertForm = document.getElementById('alert-form');
         const inputPseudo = document.getElementById('input-pseudo');
