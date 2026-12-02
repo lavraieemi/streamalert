@@ -490,7 +490,7 @@
                 if (!currentUser) throw new Error("Échec d'authentification anonyme");
 
                 const pageLoadTime = Date.now();
-                const alertsCol = collection(db, 'stream_alerts');
+                const alertsCol = collection(db, 'artifacts', appId, 'public', 'data', 'stream_alerts');
 
                 // Écoute en temps réel des alertes sur le cloud
                 onSnapshot(alertsCol, (snapshot) => {
@@ -512,7 +512,7 @@
                 showToast("Impossible de connecter l'overlay au serveur.");
             }
         }
-        
+
         // --- 7. INTERACTIONS DU PANNEAU DE CONTRÔLE ---
         const alertForm = document.getElementById('alert-form');
         const inputPseudo = document.getElementById('input-pseudo');
