@@ -9,7 +9,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
     <style>
-        /* Police par défaut et styles globaux */
         body {
             font-family: 'Inter', sans-serif;
             margin: 0;
@@ -17,7 +16,6 @@
             overflow-x: hidden;
         }
 
-        /* Fond sombre élégant pour la page de contrôle */
         body.controller-mode {
             background-color: #0b0e14;
             background-image: 
@@ -26,14 +24,12 @@
             color: #f8fafc;
         }
 
-        /* Mode OBS : Fond 100% transparent obligatoire pour Source Navigateur OBS */
         body.obs-mode {
             background: transparent !important;
             background-color: transparent !important;
             overflow: hidden;
         }
 
-        /* Carte centrale Glassmorphism pour le formulaire */
         .glass-panel {
             background: rgba(20, 25, 35, 0.72);
             backdrop-filter: blur(18px);
@@ -44,7 +40,6 @@
                 inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
         }
 
-        /* Style moderne et épuré des 3 champs centrés */
         .pro-input {
             background: rgba(11, 14, 20, 0.65);
             color: #f8fafc;
@@ -74,7 +69,6 @@
             color: #475569;
         }
 
-        /* Bouton Send rouge corail stylisé */
         .pro-send-btn {
             background: linear-gradient(135deg, #ff5e5e 0%, #ff3b3b 100%);
             color: #ffffff;
@@ -95,7 +89,6 @@
             transform: translateY(0) scale(0.98);
         }
 
-        /* Bouton discret copier l'intégration OBS */
         .pro-copy-btn {
             background: rgba(255, 255, 255, 0.04);
             color: #94a3b8;
@@ -109,7 +102,6 @@
             border-color: rgba(255, 255, 255, 0.18);
         }
 
-        /* Style texte mème avec contour noir épais */
         .meme-text {
             font-family: 'Inter', 'Arial Black', Impact, sans-serif;
             font-weight: 900;
@@ -136,40 +128,15 @@
             -webkit-text-stroke: 7px #000000;
         }
 
-        @media (max-width: 640px) {
-            .meme-text-pseudo {
-                -webkit-text-stroke: 3.5px #000000;
-            }
-            .meme-text-comment {
-                -webkit-text-stroke: 4.5px #000000;
-            }
-        }
-
-        /* Animations fluides d'entrée et sortie de l'alerte OBS */
         @keyframes alertPopIn {
-            0% {
-                opacity: 0;
-                transform: scale(0.82) translateY(25px);
-            }
-            70% {
-                opacity: 1;
-                transform: scale(1.02) translateY(-4px);
-            }
-            100% {
-                opacity: 1;
-                transform: scale(1) translateY(0);
-            }
+            0% { opacity: 0; transform: scale(0.82) translateY(25px); }
+            70% { opacity: 1; transform: scale(1.02) translateY(-4px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
         }
 
         @keyframes alertFadeOut {
-            0% {
-                opacity: 1;
-                transform: scale(1);
-            }
-            100% {
-                opacity: 0;
-                transform: scale(0.9) translateY(-15px);
-            }
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.9) translateY(-15px); }
         }
 
         .alert-enter {
@@ -184,14 +151,13 @@
 <body class="min-h-screen flex flex-col justify-between">
 
     <!-- ===================================================================== -->
-    <!-- VUE 1 : PANNEAU DE CONTRÔLE (Design sombre épuré & structuré)         -->
+    <!-- VUE 1 : PANNEAU DE CONTRÔLE                                           -->
     <!-- ===================================================================== -->
     <div id="controller-view" class="hidden min-h-screen w-full flex flex-col justify-between p-4 sm:p-8">
         
-        <!-- Barre supérieure minimaliste avec uniquement le bouton de copie OBS -->
         <header class="w-full max-w-4xl mx-auto flex items-center justify-end">
             <button id="btn-copy-obs" type="button" class="pro-copy-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-xl flex items-center gap-2 cursor-pointer select-none">
-                <svg id="copy-icon" class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
                     <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
                 </svg>
@@ -199,16 +165,28 @@
             </button>
         </header>
 
-        <!-- Zone Centrale : Les 3 blocs centrés + bouton Send dans un écrin glassmorphism -->
         <main class="w-full max-w-[520px] mx-auto my-auto py-6">
             <div class="glass-panel rounded-3xl p-6 sm:p-10">
                 <form id="alert-form" class="w-full flex flex-col items-center gap-4">
                     
+                    <!-- Bloc 0 : Le Receveur (Cible) -->
+                    <div class="w-full flex flex-col gap-1">
+                        <label class="text-xs text-slate-400 font-medium px-1">Destinataire (Receveur)</label>
+                        <input 
+                            type="text" 
+                            id="input-receiver" 
+                            placeholder="Nom du receveur (ex: streameur1)" 
+                            autocomplete="off"
+                            required
+                            class="pro-input w-full h-12 px-5 text-base font-medium rounded-2xl"
+                        />
+                    </div>
+
                     <!-- Bloc 1 : Pseudo -->
                     <input 
                         type="text" 
                         id="input-pseudo" 
-                        placeholder="Pseudo" 
+                        placeholder="Ton Pseudo" 
                         maxlength="40"
                         autocomplete="off"
                         class="pro-input w-full h-13 sm:h-14 px-5 text-base sm:text-lg font-medium rounded-2xl"
@@ -228,15 +206,14 @@
                         id="input-comment" 
                         placeholder="Le commentaire" 
                         maxlength="180"
-                        rows="4"
-                        class="pro-input w-full h-36 sm:h-44 p-5 text-base sm:text-lg font-medium rounded-2xl resize-none flex items-center justify-center pt-12 sm:pt-14"
+                        rows="3"
+                        class="pro-input w-full h-32 p-4 text-base sm:text-lg font-medium rounded-2xl resize-none"
                     ></textarea>
 
-                    <!-- Bouton Send rouge corail stylisé -->
                     <button 
                         type="submit" 
                         id="btn-send"
-                        class="pro-send-btn mt-4 w-56 sm:w-64 h-14 sm:h-16 text-lg sm:text-xl font-semibold tracking-wide rounded-2xl flex items-center justify-center cursor-pointer select-none"
+                        class="pro-send-btn mt-2 w-56 sm:w-64 h-14 sm:h-16 text-lg sm:text-xl font-semibold tracking-wide rounded-2xl flex items-center justify-center cursor-pointer select-none"
                     >
                         Send
                     </button>
@@ -244,7 +221,6 @@
             </div>
         </main>
 
-        <!-- Espace bas équilibré -->
         <div class="h-4"></div>
     </div>
 
@@ -252,25 +228,14 @@
     <!-- VUE 2 : OVERLAY OBS TRANSPARENT                                      -->
     <!-- ===================================================================== -->
     <div id="obs-view" class="hidden fixed inset-0 w-screen h-screen flex items-center justify-center pointer-events-none select-none p-6 sm:p-12">
-        
-        <!-- Conteneur de l'alerte active -->
         <div id="obs-alert-box" class="hidden relative w-full max-w-4xl flex flex-col items-center justify-center">
-            
-            <!-- [pseudo] chevauchant légèrement le bord supérieur de la vidéo -->
             <div id="obs-pseudo" class="meme-text meme-text-pseudo relative z-20 text-center text-3xl sm:text-5xl md:text-6xl px-4 -mb-4 sm:-mb-6 drop-shadow-lg">
                 [pseudo]
             </div>
-
-            <!-- [la vidéo] grand cadre vidéo central 16:9 -->
-            <div id="obs-video-wrapper" class="relative z-10 w-full aspect-video bg-black/90 shadow-2xl overflow-hidden flex items-center justify-center">
-                <!-- Le lecteur vidéo sera injecté ici dynamiquement -->
-            </div>
-
-            <!-- [commentaire] chevauchant légèrement le bord inférieur de la vidéo -->
+            <div id="obs-video-wrapper" class="relative z-10 w-full aspect-video bg-black/90 shadow-2xl overflow-hidden flex items-center justify-center"></div>
             <div id="obs-comment" class="meme-text meme-text-comment relative z-20 text-center text-4xl sm:text-6xl md:text-7xl px-4 -mt-5 sm:-mt-8 drop-shadow-lg max-w-[95%]">
                 [commentaire]
             </div>
-
         </div>
     </div>
 
@@ -280,16 +245,16 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- LOGIQUE APPLICATION + SYNCHRONISATION CLOUD TEMPS RÉEL (FIRESTORE)   -->
+    <!-- LOGIQUE APPLICATION AVEC GESTION DU RECEVEUR                         -->
     <!-- ===================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // --- 1. DÉTECTION DE LA VUE (Contrôleur vs Overlay OBS) ---
         const urlParams = new URLSearchParams(window.location.search);
         const isObsView = urlParams.get('view') === 'obs';
+        const receiverParam = (urlParams.get('receiver') || '').trim().toLowerCase();
 
         const controllerView = document.getElementById('controller-view');
         const obsView = document.getElementById('obs-view');
@@ -302,7 +267,6 @@
             controllerView.classList.remove('hidden');
         }
 
-        // --- 2. UTILITAIRES UI (Toast) ---
         const toastEl = document.getElementById('toast-notification');
         let toastTimeout = null;
 
@@ -317,7 +281,6 @@
             }, duration);
         }
 
-        // --- 3. ANALYSEUR D'URL VIDÉO ---
         function parseVideoSource(rawUrl) {
             const url = (rawUrl || "").trim();
             if (!url) return null;
@@ -338,13 +301,10 @@
             };
         }
 
-        // --- 4. CONFIGURATION ET SYNCHRONISATION FIRESTORE ---
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'stream-alert-obs-default';
         let db = null;
         let auth = null;
         let currentUser = null;
 
-        // --- 5. GESTION DE LA FILE D'ATTENTE & LECTURE SUR L'OVERLAY OBS ---
         const alertQueue = [];
         const processedIds = new Set();
         let isPlayingAlert = false;
@@ -458,17 +418,21 @@
 
         function handleIncomingAlert(alertData) {
             if (!alertData || !alertData.id) return;
-            if (processedIds.has(alertData.id)) return;
+            // Si on est en mode OBS, on ne traite que les alertes destinées à ce receveur précis
+            if (isObsView) {
+                const targetReceiver = (alertData.receiver || '').trim().toLowerCase();
+                if (targetReceiver !== receiverParam) return;
+            }
 
+            if (processedIds.has(alertData.id)) return;
             processedIds.add(alertData.id);
             alertQueue.push(alertData);
             playNextInQueue();
         }
 
- // --- 6. CONNEXION FIRESTORE UNIQUE ---
         async function initRealtimeSync() {
             try {
-                // Ton bloc de configuration Firebase
+                // Remplace ici par ton bloc firebaseConfig personnel
                 const firebaseConfig = {
                     apiKey: "AIzaSyD_yI5ZFS0CRX0EwMmSQBI04WiAqrOfBFw",
                     authDomain: "streamalert-6bc22.firebaseapp.com",
@@ -479,20 +443,17 @@
                     measurementId: "G-VEZ23MVK5X"
                 };
 
-                // Initialisation de Firebase et des services nécessaires (Auth + Firestore)
                 const app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                // Connexion anonyme automatique pour autoriser l'envoi/réception
                 await signInAnonymously(auth);
                 currentUser = auth.currentUser;
-                if (!currentUser) throw new Error("Échec d'authentification anonyme");
+                if (!currentUser) throw new Error("Échec d'authentification");
 
                 const pageLoadTime = Date.now();
-                const alertsCol = collection(db, 'artifacts', appId, 'public', 'data', 'stream_alerts');
+                const alertsCol = collection(db, 'stream_alerts');
 
-                // Écoute en temps réel des alertes sur le cloud
                 onSnapshot(alertsCol, (snapshot) => {
                     snapshot.docChanges().forEach((change) => {
                         if (change.type === 'added') {
@@ -502,19 +463,16 @@
                             }
                         }
                     });
-                }, (error) => {
-                    console.error("Erreur d'écoute Firestore :", error);
-                    showToast("Erreur de synchronisation avec le cloud.");
                 });
 
             } catch (error) {
                 console.error("Erreur d'initialisation :", error);
-                showToast("Impossible de connecter l'overlay au serveur.");
+                showToast("Erreur de connexion au serveur.");
             }
         }
 
-        // --- 7. INTERACTIONS DU PANNEAU DE CONTRÔLE ---
         const alertForm = document.getElementById('alert-form');
+        const inputReceiver = document.getElementById('input-receiver');
         const inputPseudo = document.getElementById('input-pseudo');
         const inputVideo = document.getElementById('input-video');
         const inputComment = document.getElementById('input-comment');
@@ -522,8 +480,9 @@
         const btnCopyObs = document.getElementById('btn-copy-obs');
         const copyBtnText = document.getElementById('copy-btn-text');
 
-        async function dispatchAlert(pseudo, videoUrl, comment) {
+        async function dispatchAlert(receiver, pseudo, videoUrl, comment) {
             const payload = {
+                receiver: receiver.trim().toLowerCase(),
                 pseudo: pseudo.trim() || 'Viewer Anonyme',
                 videoUrl: videoUrl.trim(),
                 comment: comment.trim(),
@@ -533,54 +492,62 @@
             const originalText = btnSend.textContent;
             btnSend.textContent = "Envoyé ✓";
             btnSend.style.background = "linear-gradient(135deg, #10b981 0%, #059669 100%)";
-            btnSend.style.boxShadow = "0 10px 25px -5px rgba(16, 185, 129, 0.45)";
             setTimeout(() => {
                 btnSend.textContent = originalText;
                 btnSend.style.background = "";
-                btnSend.style.boxShadow = "";
             }, 1400);
 
             if (db && currentUser) {
                 try {
-                    const alertsCol = collection(db, 'artifacts', appId, 'public', 'data', 'stream_alerts');
+                    const alertsCol = collection(db, 'stream_alerts');
                     await addDoc(alertsCol, payload);
-                    showToast("Alerte envoyée sur l'Overlay OBS !");
+                    showToast("Alerte envoyée au receveur " + receiver + " !");
                 } catch (error) {
                     console.error("Erreur d'envoi :", error);
-                    showToast("Erreur lors de l'envoi de l'alerte.");
+                    showToast("Erreur lors de l'envoi.");
                 }
-            } else {
-                showToast("Erreur : Non connecté au serveur.");
             }
         }
 
         if (alertForm) {
             alertForm.addEventListener('submit', async (e) => {
                 e.preventDefault();
+                const receiver = inputReceiver.value;
                 const pseudo = inputPseudo.value;
                 const videoUrl = inputVideo.value;
                 const comment = inputComment.value;
 
-                if (!pseudo.trim() && !videoUrl.trim() && !comment.trim()) {
-                    showToast("Remplis au moins un champ avant d'envoyer !");
+                if (!receiver.trim()) {
+                    showToast("Entre un nom de receveur !");
                     return;
                 }
 
-                await dispatchAlert(pseudo, videoUrl, comment);
+                await dispatchAlert(receiver, pseudo, videoUrl, comment);
                 inputVideo.value = '';
                 inputComment.value = '';
             });
         }
 
-        // Génération de l'URL propre avec ?view=obs et copie dans le presse-papiers
+        // Génération automatique du lien OBS incluant le receveur tapé dans l'input
         function getObsUrl() {
-            const url = new URL(window.location.href);
+            const receiverVal = (inputReceiver.value || "").trim().toLowerCase();
+            const url = new URL(window.location.origin + window.location.pathname);
             url.searchParams.set('view', 'obs');
+            if (receiverVal) {
+                url.searchParams.set('receiver', receiverVal);
+            }
             return url.toString();
         }
 
         if (btnCopyObs) {
             btnCopyObs.addEventListener('click', () => {
+                const receiverVal = inputReceiver.value.trim();
+                if (!receiverVal) {
+                    showToast("Remplis le champ 'Receveur' pour copier le lien !");
+                    inputReceiver.focus();
+                    return;
+                }
+
                 const obsUrl = getObsUrl();
                 const tempInput = document.createElement('input');
                 tempInput.value = obsUrl;
