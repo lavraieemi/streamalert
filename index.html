@@ -102,6 +102,7 @@
             border-color: rgba(255, 255, 255, 0.18);
         }
 
+        /* Style texte mème avec contour noir ajusté pour le commentaire */
         .meme-text {
             font-family: 'Inter', 'Arial Black', Impact, sans-serif;
             font-weight: 900;
@@ -109,13 +110,6 @@
             letter-spacing: -0.02em;
             line-height: 1.1;
             paint-order: stroke fill;
-            -webkit-text-stroke: 6px #000000;
-            text-shadow: 
-                0 4px 12px rgba(0, 0, 0, 0.65),
-                2px 2px 0 #000,
-                -2px -2px 0 #000,
-                2px -2px 0 #000,
-                -2px 2px 0 #000;
             word-wrap: break-word;
             overflow-wrap: break-word;
         }
@@ -125,7 +119,24 @@
         }
 
         .meme-text-comment {
-            -webkit-text-stroke: 7px #000000;
+            -webkit-text-stroke: 4px #000000;
+            font-size: 2.2rem; /* Taille plus compacte */
+        }
+
+        @media (min-width: 640px) {
+            .meme-text-comment {
+                font-size: 3.5rem; /* Taille adaptée pour les écrans moyens/larges */
+            }
+        }
+
+        @media (max-width: 640px) {
+            .meme-text-pseudo {
+                -webkit-text-stroke: 3.5px #000000;
+            }
+            .meme-text-comment {
+                -webkit-text-stroke: 3px #000000;
+                font-size: 2rem;
+            }
         }
 
         @keyframes alertPopIn {
@@ -281,10 +292,11 @@
             }, duration);
         }
 
-        function parseVideoSource(rawUrl) {
+function parseMediaSource(rawUrl) {
             const url = (rawUrl || "").trim();
             if (!url) return null;
 
+            // Détection YouTube
             const ytRegex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
             const ytMatch = url.match(ytRegex);
             if (ytMatch && ytMatch[1]) {
@@ -295,6 +307,16 @@
                 };
             }
 
+            // Détection Image (extensions courantes ou data-image)
+            const imgRegex = /\.(jpeg|jpg|gif|png|webp|avif)(?:$|\?)/i;
+            if (imgRegex.test(url) || url.startsWith('data:image/')) {
+                return {
+                    type: 'image',
+                    url: url
+                };
+            }
+
+            // Par défaut : Vidéo directe (MP4, WebM...)
             return {
                 type: 'direct',
                 url: url
@@ -336,7 +358,7 @@
             }
         }
 
-        function playNextInQueue() {
+function playNextInQueue() {
             if (isPlayingAlert || alertQueue.length === 0) return;
 
             const nextAlert = alertQueue.shift();
@@ -351,14 +373,30 @@
             obsComment.textContent = nextAlert.comment || '';
             obsVideoWrapper.innerHTML = '';
 
-            const parsedVideo = parseVideoSource(nextAlert.videoUrl);
+            // Utilisation du parseur multimédia (vidéos, youtube et images)
+            const parsedMedia = parseMediaSource(nextAlert.videoUrl);
 
-            if (!parsedVideo) {
-                obsVideoWrapper.innerHTML = `<div class="text-white/50 text-xl font-bold">Aucune vidéo</div>`;
+            if (!parsedMedia) {
+                obsVideoWrapper.innerHTML = `<div class="text-white/50 text-xl font-bold">Aucun média</div>`;
                 activeAlertTimer = setTimeout(() => finishCurrentAlert(), 6000);
-            } else if (parsedVideo.type === 'direct') {
+            } else if (parsedMedia.type === 'image') {
+                // --- CAS 1 : IMAGE (Reste affichée 10 secondes) ---
+                const imgEl = document.createElement('img');
+                imgEl.src = parsedMedia.url;
+                imgEl.className = 'w-full h-full object-contain bg-black/40';
+
+                imgEl.addEventListener('error', () => {
+                    obsVideoWrapper.innerHTML = `<div class="text-red-400 text-lg font-bold px-4 text-center">Impossible de charger cette image</div>`;
+                    activeAlertTimer = setTimeout(() => finishCurrentAlert(), 4000);
+                });
+
+                obsVideoWrapper.appendChild(imgEl);
+                activeAlertTimer = setTimeout(() => finishCurrentAlert(), 10000);
+
+            } else if (parsedMedia.type === 'direct') {
+                // --- CAS 2 : VIDÉO DIRECTE (MP4, WebM...) ---
                 const videoEl = document.createElement('video');
-                videoEl.src = parsedVideo.url;
+                videoEl.src = parsedMedia.url;
                 videoEl.autoplay = true;
                 videoEl.playsInline = true;
                 videoEl.controls = false;
@@ -378,9 +416,10 @@
                 obsVideoWrapper.appendChild(videoEl);
                 activeAlertTimer = setTimeout(() => finishCurrentAlert(), 180000);
 
-            } else if (parsedVideo.type === 'youtube') {
+            } else if (parsedMedia.type === 'youtube') {
+                // --- CAS 3 : VIDÉO YOUTUBE ---
                 const iframe = document.createElement('iframe');
-                iframe.src = parsedVideo.embedUrl;
+                iframe.src = parsedMedia.embedUrl;
                 iframe.className = 'w-full h-full border-0 pointer-events-none';
                 iframe.allow = 'autoplay; encrypted-media; picture-in-picture';
                 iframe.allowFullscreen = true;
