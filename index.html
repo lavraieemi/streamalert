@@ -458,31 +458,52 @@
                 iframe.allowFullscreen = true;
                 obsVideoWrapper.appendChild(iframe);
 
+                let alertClosed = false;
+                const closeYtAlert = () => {
+                    if (alertClosed) return;
+                    alertClosed = true;
+                    window.removeEventListener('message', onYtMessage);
+                    finishCurrentAlert();
+                };
+
                 const onYtMessage = (event) => {
+                    if (event.source !== iframe.contentWindow) return;
                     try {
-                        if (typeof event.data === 'string') {
-                            const data = JSON.parse(event.data);
-                            if (data.event === 'onStateChange' && data.info === 0) {
-                                window.removeEventListener('message', onYtMessage);
-                                finishCurrentAlert();
-                            }
+                        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+                        if (!data) return;
+
+                        const state =
+                            (data.event === 'onStateChange' && typeof data.info === 'number')
+                                ? data.info
+                                : (data.info && typeof data.info.playerState === 'number' ? data.info.playerState : null);
+
+                        // 0 = vidéo terminée (ENDED)
+                        if (state === 0) {
+                            closeYtAlert();
                         }
                     } catch (_) {}
                 };
+
                 window.addEventListener('message', onYtMessage);
 
                 iframe.addEventListener('load', () => {
                     try {
-                        iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening' }), '*');
+                        const win = iframe.contentWindow;
+                        win.postMessage(JSON.stringify({ event: 'listening' }), '*');
+                        win.postMessage(JSON.stringify({
+                            event: 'command',
+                            func: 'addEventListener',
+                            args: ['onStateChange']
+                        }), '*');
                     } catch (_) {}
                 });
 
-                // Timer choisi (5s, 10s, 20s) ou 10 min max si 'Vidéo complète'
+                // Timer choisi (5s, 10s, 20s) ou 30 min max si 'Vidéo complète'
                 activeAlertTimer = setTimeout(() => {
-                    window.removeEventListener('message', onYtMessage);
-                    finishCurrentAlert();
-                }, timerMs || 600000);
+                    closeYtAlert();
+                }, timerMs || 1800000);
             }
+
 
             obsAlertBox.classList.remove('hidden', 'alert-exit');
             void obsAlertBox.offsetWidth;
