@@ -48,6 +48,10 @@
             transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
             text-align: center;
         }
+        .pro-input option {
+            background-color: #0f131c;
+            color: #f8fafc;
+        }
         .pro-input::placeholder {
             color: #64748b;
             font-weight: 500;
@@ -120,12 +124,12 @@
 
         .meme-text-comment {
             -webkit-text-stroke: 4px #000000;
-            font-size: 2.2rem; /* Taille plus compacte */
+            font-size: 2.2rem;
         }
 
         @media (min-width: 640px) {
             .meme-text-comment {
-                font-size: 3.5rem; /* Taille adaptée pour les écrans moyens/larges */
+                font-size: 3.5rem;
             }
         }
 
@@ -203,14 +207,28 @@
                         class="pro-input w-full h-13 sm:h-14 px-5 text-base sm:text-lg font-medium rounded-2xl"
                     />
 
-                    <!-- Bloc 2 : Lien de la vidéo -->
+                    <!-- Bloc 2 : Lien de la vidéo ou image -->
                     <input 
                         type="text" 
                         id="input-video" 
-                        placeholder="Lien de la vidéo" 
+                        placeholder="Lien de la vidéo ou image" 
                         autocomplete="off"
                         class="pro-input w-full h-13 sm:h-14 px-5 text-base sm:text-lg font-medium rounded-2xl"
                     />
+
+                    <!-- Bloc 2 bis : Durée / Timer vidéo -->
+                    <div class="w-full flex flex-col gap-1">
+                        <label for="input-duration" class="text-xs text-slate-400 font-medium px-1">Durée de la vidéo</label>
+                        <select 
+                            id="input-duration" 
+                            class="pro-input w-full h-12 px-5 text-base font-medium rounded-2xl cursor-pointer"
+                        >
+                            <option value="5000">5s</option>
+                            <option value="10000" selected>10s</option>
+                            <option value="20000">20s</option>
+                            <option value="full">Vidéo complète</option>
+                        </select>
+                    </div>
 
                     <!-- Bloc 3 : Le commentaire -->
                     <textarea 
@@ -292,7 +310,7 @@
             }, duration);
         }
 
-function parseMediaSource(rawUrl) {
+        function parseMediaSource(rawUrl) {
             const url = (rawUrl || "").trim();
             if (!url) return null;
 
@@ -307,9 +325,15 @@ function parseMediaSource(rawUrl) {
                 };
             }
 
-            // Détection Image (extensions courantes ou data-image)
-            const imgRegex = /\.(jpeg|jpg|gif|png|webp|avif)(?:$|\?)/i;
-            if (imgRegex.test(url) || url.startsWith('data:image/')) {
+            // Détection Image élargie (extensions, ancres, paramètres de format et data-URL)
+            const imgRegex = /\.(jpeg|jpg|gif|png|webp|avif|svg|bmp)(?:$|\?|#)/i;
+            const imgQueryRegex = /[?&](format|fm)=(jpeg|jpg|gif|png|webp|avif)/i;
+            if (
+                imgRegex.test(url) ||
+                imgQueryRegex.test(url) ||
+                url.startsWith('data:image/') ||
+                url.includes('encrypted-tbn0.gstatic.com/images')
+            ) {
                 return {
                     type: 'image',
                     url: url
@@ -358,7 +382,7 @@ function parseMediaSource(rawUrl) {
             }
         }
 
-function playNextInQueue() {
+        function playNextInQueue() {
             if (isPlayingAlert || alertQueue.length === 0) return;
 
             const nextAlert = alertQueue.shift();
@@ -373,16 +397,24 @@ function playNextInQueue() {
             obsComment.textContent = nextAlert.comment || '';
             obsVideoWrapper.innerHTML = '';
 
+            // Durée sélectionnée : '5000', '10000', '20000' ou 'full'
+            const durationOption = nextAlert.duration || 'full';
+            const isFull = durationOption === 'full';
+            const timerMs = isFull ? null : Number(durationOption);
+
             // Utilisation du parseur multimédia (vidéos, youtube et images)
             const parsedMedia = parseMediaSource(nextAlert.videoUrl);
 
             if (!parsedMedia) {
                 obsVideoWrapper.innerHTML = `<div class="text-white/50 text-xl font-bold">Aucun média</div>`;
-                activeAlertTimer = setTimeout(() => finishCurrentAlert(), 6000);
+                activeAlertTimer = setTimeout(() => finishCurrentAlert(), timerMs || 6000);
+
             } else if (parsedMedia.type === 'image') {
-                // --- CAS 1 : IMAGE (Reste affichée 10 secondes) ---
+                // --- CAS 1 : IMAGE (Durée choisie ou 10 secondes par défaut si 'full') ---
                 const imgEl = document.createElement('img');
+                imgEl.referrerPolicy = 'no-referrer'; // Empêche le blocage hotlink de nombreux sites
                 imgEl.src = parsedMedia.url;
+                imgEl.alt = 'Image alerte';
                 imgEl.className = 'w-full h-full object-contain bg-black/40';
 
                 imgEl.addEventListener('error', () => {
@@ -391,7 +423,7 @@ function playNextInQueue() {
                 });
 
                 obsVideoWrapper.appendChild(imgEl);
-                activeAlertTimer = setTimeout(() => finishCurrentAlert(), 10000);
+                activeAlertTimer = setTimeout(() => finishCurrentAlert(), timerMs || 10000);
 
             } else if (parsedMedia.type === 'direct') {
                 // --- CAS 2 : VIDÉO DIRECTE (MP4, WebM...) ---
@@ -414,7 +446,8 @@ function playNextInQueue() {
                 });
 
                 obsVideoWrapper.appendChild(videoEl);
-                activeAlertTimer = setTimeout(() => finishCurrentAlert(), 180000);
+                // Si un timer précis est choisi, on coupe au bout de ce temps ; sinon sécurité à 10 min
+                activeAlertTimer = setTimeout(() => finishCurrentAlert(), timerMs || 600000);
 
             } else if (parsedMedia.type === 'youtube') {
                 // --- CAS 3 : VIDÉO YOUTUBE ---
@@ -444,10 +477,11 @@ function playNextInQueue() {
                     } catch (_) {}
                 });
 
+                // Timer choisi (5s, 10s, 20s) ou 10 min max si 'Vidéo complète'
                 activeAlertTimer = setTimeout(() => {
                     window.removeEventListener('message', onYtMessage);
                     finishCurrentAlert();
-                }, 15000);
+                }, timerMs || 600000);
             }
 
             obsAlertBox.classList.remove('hidden', 'alert-exit');
@@ -457,7 +491,6 @@ function playNextInQueue() {
 
         function handleIncomingAlert(alertData) {
             if (!alertData || !alertData.id) return;
-            // Si on est en mode OBS, on ne traite que les alertes destinées à ce receveur précis
             if (isObsView) {
                 const targetReceiver = (alertData.receiver || '').trim().toLowerCase();
                 if (targetReceiver !== receiverParam) return;
@@ -471,7 +504,6 @@ function playNextInQueue() {
 
         async function initRealtimeSync() {
             try {
-                // Remplace ici par ton bloc firebaseConfig personnel
                 const firebaseConfig = {
                     apiKey: "AIzaSyD_yI5ZFS0CRX0EwMmSQBI04WiAqrOfBFw",
                     authDomain: "streamalert-6bc22.firebaseapp.com",
@@ -514,16 +546,18 @@ function playNextInQueue() {
         const inputReceiver = document.getElementById('input-receiver');
         const inputPseudo = document.getElementById('input-pseudo');
         const inputVideo = document.getElementById('input-video');
+        const inputDuration = document.getElementById('input-duration');
         const inputComment = document.getElementById('input-comment');
         const btnSend = document.getElementById('btn-send');
         const btnCopyObs = document.getElementById('btn-copy-obs');
         const copyBtnText = document.getElementById('copy-btn-text');
 
-        async function dispatchAlert(receiver, pseudo, videoUrl, comment) {
+        async function dispatchAlert(receiver, pseudo, videoUrl, duration, comment) {
             const payload = {
                 receiver: receiver.trim().toLowerCase(),
                 pseudo: pseudo.trim() || 'Viewer Anonyme',
                 videoUrl: videoUrl.trim(),
+                duration: duration,
                 comment: comment.trim(),
                 createdAt: Date.now()
             };
@@ -554,6 +588,7 @@ function playNextInQueue() {
                 const receiver = inputReceiver.value;
                 const pseudo = inputPseudo.value;
                 const videoUrl = inputVideo.value;
+                const duration = inputDuration.value;
                 const comment = inputComment.value;
 
                 if (!receiver.trim()) {
@@ -561,13 +596,12 @@ function playNextInQueue() {
                     return;
                 }
 
-                await dispatchAlert(receiver, pseudo, videoUrl, comment);
+                await dispatchAlert(receiver, pseudo, videoUrl, duration, comment);
                 inputVideo.value = '';
                 inputComment.value = '';
             });
         }
 
-        // Génération automatique du lien OBS incluant le receveur tapé dans l'input
         function getObsUrl() {
             const receiverVal = (inputReceiver.value || "").trim().toLowerCase();
             const url = new URL(window.location.origin + window.location.pathname);
